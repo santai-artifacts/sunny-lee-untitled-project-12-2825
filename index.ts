@@ -29,14 +29,25 @@ db.exec(`
 // --- AI ---------------------------------------------------------------------
 const SYSTEM_PROMPT =
   "You are a warm, sharp, and concise assistant. Answer clearly, use markdown when it helps, and keep a friendly tone.";
-const MODEL = "anthropic-claude-bedrock4.5-haiku";
 
-const ai = new Anthropic({
-  baseURL: process.env.SANTAI_AI_BASE_URL,
-  apiKey: process.env.SANTAI_AI_TOKEN || "placeholder",
-});
+// Prefer the author's own Anthropic key when set; otherwise use the platform broker.
+const useOwnKey = Boolean(process.env.ANTHROPIC_API_KEY);
 
-const aiEnabled = Boolean(process.env.SANTAI_AI_TOKEN && process.env.SANTAI_AI_BASE_URL);
+const MODEL = useOwnKey
+  ? "claude-sonnet-4-6" // real Anthropic model id (your account, your billing)
+  : "anthropic-claude-bedrock4.5-haiku"; // platform broker model id
+
+const ai = new Anthropic(
+  useOwnKey
+    ? { apiKey: process.env.ANTHROPIC_API_KEY }
+    : {
+        baseURL: process.env.SANTAI_AI_BASE_URL,
+        apiKey: process.env.SANTAI_AI_TOKEN || "placeholder",
+      }
+);
+
+const aiEnabled =
+  useOwnKey || Boolean(process.env.SANTAI_AI_TOKEN && process.env.SANTAI_AI_BASE_URL);
 
 // --- Helpers ----------------------------------------------------------------
 const json = (data: unknown, status = 200) =>
